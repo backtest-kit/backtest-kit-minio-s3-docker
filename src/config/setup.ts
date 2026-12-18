@@ -127,6 +127,12 @@ PersistCandleAdapter.usePersistCandleAdapter(class implements IPersistCandleInst
     }
     return result;
   }
+  async *listCandlesData(sinceTimestamp: number, untilTimestamp: number): AsyncGenerator<CandleData> {
+    for await (const row of ioc.candleDataService.iterateRange(this.symbol, this.interval, sinceTimestamp, untilTimestamp)) {
+      yield { timestamp: row.timestamp, open: row.open, high: row.high, low: row.low, close: row.close, volume: row.volume };
+    }
+  }
+  dispose(): void { void 0; }
 });
 
 PersistSignalAdapter.usePersistSignalAdapter(class implements IPersistSignalInstance {
@@ -290,6 +296,7 @@ PersistNotificationAdapter.usePersistNotificationAdapter(class implements IPersi
       await ioc.notificationDataService.upsert(this.backtest, notification.id, notification);
     }
   }
+  dispose(): void { void 0; }
 });
 
 PersistLogAdapter.usePersistLogAdapter(class implements IPersistLogInstance {
@@ -308,6 +315,7 @@ PersistLogAdapter.usePersistLogAdapter(class implements IPersistLogInstance {
       await ioc.logDataService.upsert(entry.id, entry);
     }
   }
+  dispose(): void { void 0; }
 });
 
 PersistMeasureAdapter.usePersistMeasureAdapter(class implements IPersistMeasureInstance {

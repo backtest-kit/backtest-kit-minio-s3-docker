@@ -55,6 +55,38 @@ export class CandleDataService extends BaseStorage("backtest-kit/candle-items") 
     return await this.get<ICandleRow>(GET_STORAGE_KEY_FN(symbol, interval, timestamp));
   };
 
+  /**
+   * Streams the candles of one (symbol, interval) whose timestamp lies in
+   * `[sinceTimestamp, untilTimestamp)`, ascending. Backs
+   * `IPersistCandleInstance.listCandlesData`: the object listing is streamed
+   * under the context prefix and only the in-range timestamps (numbers, not
+   * bodies) are collected for sorting; the bodies are then fetched one by one.
+   */
+  public async *iterateRange(
+    symbol: string,
+    interval: CandleInterval,
+    sinceTimestamp: number,
+    untilTimestamp: number,
+  ): AsyncGenerator<ICandleRow> {
+    this.loggerService.log("candleDataService iterateRange", { symbol, interval, sinceTimestamp, untilTimestamp });
+    const prefix = `${EXCHANGE_NAME}/${symbol}/${interval}/`;
+    const timestamps: number[] = [];
+    for await (const key of this.keys(prefix)) {
+      const timestamp = Number(key.slice(prefix.length));
+      if (!Number.isFinite(timestamp) || timestamp < sinceTimestamp || timestamp >= untilTimestamp) {
+        continue;
+      }
+      timestamps.push(timestamp);
+    }
+    timestamps.sort((a, b) => a - b);
+    for (const timestamp of timestamps) {
+      const row = await this.get<ICandleRow>(GET_STORAGE_KEY_FN(symbol, interval, timestamp));
+      if (row) {
+        yield row;
+      }
+    }
+  }
+
 }
 
 export default CandleDataService;
